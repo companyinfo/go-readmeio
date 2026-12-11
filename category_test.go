@@ -252,7 +252,14 @@ func TestCategoryClient_APIError(t *testing.T) {
 }
 
 func TestCategoryClient_Validation(t *testing.T) {
-	c, _ := New("k")
+	// Validation errors must return before any request is sent, so the
+	// server fails the test on every request.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+	c := newTestClient(t, srv)
 	cases := []struct {
 		name string
 		fn   func() error
