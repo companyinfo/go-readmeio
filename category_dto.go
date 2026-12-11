@@ -2,29 +2,29 @@ package readme
 
 import "strings"
 
-// canonSection returns s in lowercase, without surrounding whitespace.
-func canonSection(s CategoryType) string {
-	return strings.ToLower(strings.TrimSpace(string(s)))
+// canonSection returns the section in lowercase, without surrounding whitespace.
+func canonSection(section CategoryType) string {
+	return strings.ToLower(strings.TrimSpace(string(section)))
 }
 
 // pathSection returns the section as category paths expect it. Paths use
 // "guides", so it turns "guide" into "guides".
-func pathSection(s CategoryType) string {
-	sec := canonSection(s)
-	if sec == string(CategoryTypeGuide) {
+func pathSection(section CategoryType) string {
+	canon := canonSection(section)
+	if canon == string(CategoryTypeGuide) {
 		return string(CategoryTypeGuides)
 	}
-	return sec
+	return canon
 }
 
 // bodySection returns the section as the Create body expects it. The body
 // uses "guide", so it turns "guides" into "guide".
-func bodySection(s CategoryType) CategoryType {
-	sec := CategoryType(canonSection(s))
-	if sec == CategoryTypeGuides {
+func bodySection(section CategoryType) CategoryType {
+	canon := CategoryType(canonSection(section))
+	if canon == CategoryTypeGuides {
 		return CategoryTypeGuide
 	}
-	return sec
+	return canon
 }
 
 // CategoryType identifies the section a category belongs to in ReadMe API v2.

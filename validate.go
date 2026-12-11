@@ -47,8 +47,8 @@ func validateBranch(branch string) error {
 // validateSection checks a section name against sectionPattern. The check
 // runs on the canonical form (see canonSection), so case and surrounding
 // whitespace do not matter.
-func validateSection(s CategoryType) error {
-	if !sectionPattern.MatchString(canonSection(s)) {
+func validateSection(section CategoryType) error {
+	if !sectionPattern.MatchString(canonSection(section)) {
 		return errors.New(`section must be 1 to 30 letters, digits, "-" or "_", starting with a letter or digit`)
 	}
 	return nil
