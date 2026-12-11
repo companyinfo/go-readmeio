@@ -114,13 +114,12 @@ func (c *CategoryClient) List(ctx context.Context, branch string, section Catego
 	if err := validateSection(section); err != nil {
 		return nil, err
 	}
-	sec := pathSection(section)
 
 	var out categoryListResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 		}).
 		SetResult(&out).
 		SetError(&APIError{}).
@@ -147,13 +146,12 @@ func (c *CategoryClient) GetByTitle(ctx context.Context, branch string, section 
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := pathSection(section)
 
 	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetResult(&out).
@@ -180,13 +178,12 @@ func (c *CategoryClient) Update(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := pathSection(section)
 
 	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetBody(params).
@@ -214,12 +211,11 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return err
 	}
-	sec := pathSection(section)
 
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetError(&APIError{}).
@@ -245,13 +241,12 @@ func (c *CategoryClient) ListPages(ctx context.Context, branch string, section C
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := pathSection(section)
 
 	var out categoryPageListResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetResult(&out).
