@@ -28,9 +28,12 @@ var validate = func() *validator.Validate {
 		return name
 	})
 	// "section" checks a raw section name against sectionPattern.
-	_ = v.RegisterValidation("section", func(fl validator.FieldLevel) bool {
+	// RegisterValidation fails only on a programming error, so panic.
+	if err := v.RegisterValidation("section", func(fl validator.FieldLevel) bool {
 		return sectionPattern.MatchString(fl.Field().String())
-	})
+	}); err != nil {
+		panic(err)
+	}
 	return v
 }()
 
