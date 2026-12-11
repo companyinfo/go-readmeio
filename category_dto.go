@@ -90,19 +90,19 @@ type CategoryCreateParams struct {
 	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 
-// CategoryParams contains the fields for all the category endpoints except Create. For some reason the Create endpoint has some minor differences
-// via the ReadMe API v2.
+// CategoryParams contains the fields that Update sends in the request body.
+// Update does not validate them.
 //
-// Note: in v2 the version/branch is supplied as a path parameter and is no
-// longer part of the request body. Validation tags (consumed by
-// go-playground/validator) describe the requirements for the **Create**
-// endpoint: `title` is required and `section` must be one of "guides" or
-// "reference".
+// Title is always sent. Section and Branch are sent only when set, but
+// ReadMe's update endpoint documents only `title` and `position` in the body.
+//
+// See: https://docs.readme.com/main/reference/updatecategory
 type CategoryParams struct {
-	// Title is the title of the category.
-	Title string `json:"title" validate:"required"`
-	// Section is "guides" or "reference". Required on Create; optional on Update.
-	Section CategoryType `json:"section,omitempty" validate:"required,oneof=guides reference"`
-	// Branch is the branch to which the category belongs. Required on Create; optional on Update.
+	// Title is the new title of the category. It is always sent, so set it
+	// even when the title does not change.
+	Title string `json:"title"`
+	// Section is the section of the category.
+	Section CategoryType `json:"section,omitempty"`
+	// Branch is the branch of the category.
 	Branch string `json:"branch,omitempty"`
 }
