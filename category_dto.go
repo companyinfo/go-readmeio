@@ -1,26 +1,6 @@
 package readme
 
-import (
-	"errors"
-	"regexp"
-	"strings"
-)
-
-// sectionPattern is the format ReadMe accepts for a section name: "guides",
-// "reference", or a guide section that the project declares.
-var sectionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,29}$`)
-
-// validateSection checks a section path parameter. It accepts "guides",
-// "reference", or the name of a guide section that the project declares. The
-// check runs on the canonical form (see canonSection), so case and surrounding
-// whitespace do not matter. It returns an error when the input is empty or
-// does not match sectionPattern.
-func validateSection(s CategoryType) error {
-	if !sectionPattern.MatchString(canonSection(s)) {
-		return errors.New("section must be guides, reference or a declared guide section matching " + sectionPattern.String())
-	}
-	return nil
-}
+import "strings"
 
 // canonSection returns the canonical lowercase form of a CategoryType,
 // trimmed of surrounding whitespace. It produces the exact spelling

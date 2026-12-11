@@ -4,10 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
 )
+
+// sectionPattern is the format ReadMe accepts for a section name: "guides",
+// "reference", or a guide section that the project declares. The Create
+// request body uses "guide" instead of "guides", which also matches.
+var sectionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,29}$`)
 
 // validate is the package-wide go-playground/validator instance used to run
 // struct-tag-based validation on request DTOs and on the small path-parameter
@@ -42,6 +48,17 @@ var validate = func() *validator.Validate {
 func validateBranch(branch string) error {
 	if branch == "" {
 		return errors.New("branch is required")
+	}
+	return nil
+}
+
+// validateSection checks a section path parameter. It accepts "guides",
+// "reference", or the name of a guide section that the project declares. The
+// check runs on the canonical form (see canonSection), so case and surrounding
+// whitespace do not matter.
+func validateSection(s CategoryType) error {
+	if !sectionPattern.MatchString(canonSection(s)) {
+		return errors.New("section must match " + sectionPattern.String())
 	}
 	return nil
 }
