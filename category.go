@@ -2,39 +2,57 @@ package readme
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 )
 
-// categoryResponse wraps responses from the Categories API.
-// It supports both list responses (data: [ ... ]) and single-item responses (data: { ... })
-// by keeping the raw JSON for post-processing.
+// categoryResponse wraps single-item responses from the Categories API.
 type categoryResponse struct {
-	Data json.RawMessage `json:"data"`
+	Data Category `json:"data"`
 }
 
-// CategoryService defines Category CRUD operations against the ReadMe API v2.
+// categoryListResponse wraps list responses from the Categories API.
+type categoryListResponse struct {
+	Data []Category `json:"data"`
+}
+
+// categoryPageListResponse wraps responses from the category pages endpoint.
+type categoryPageListResponse struct {
+	Data []CategoryPage `json:"data"`
+}
+
+// CategoryService defines operations on categories in the ReadMe API v2.
 //
 // All endpoints are scoped to a branch (a.k.a. version) supplied via the
-// `branch` path parameter, and to a `section` ("guides" or "reference").
+// `branch` path parameter, and to a `section`: "guides", "reference", or a
+// guide section that the project declares.
 //
-// See: https://docs.readme.com/main/reference/getcategories-1
+// See:
+//   - https://docs.readme.com/main/reference/createcategory
+//   - https://docs.readme.com/main/reference/getcategories
+//   - https://docs.readme.com/main/reference/getcategory
+//   - https://docs.readme.com/main/reference/updatecategory
+//   - https://docs.readme.com/main/reference/deletecategory
+//   - https://docs.readme.com/main/reference/getcategorypages
 type CategoryService interface {
-	// Create creates a new category on the given branch. The category's section
-	// ("guides" or "reference") is provided in params and sent in the request body.
+	// Create creates a category on the given branch.
 	Create(ctx context.Context, branch string, params CategoryCreateParams) (*Category, error)
-	// List retrieves all categories on the given branch for the given section
-	// ("guides" or "reference").
+	// List retrieves all categories in the given section on the given branch.
 	List(ctx context.Context, branch string, section CategoryType) ([]Category, error)
 	// GetByTitle retrieves a single category by its title on the given branch
 	// and section. The title is a unique identifier within a (branch, section) pair.
 	GetByTitle(ctx context.Context, branch string, section CategoryType, title string) (*Category, error)
 	// Update updates an existing category identified by its title on the given
-	// branch and section. Only the fields set in params are sent.
+	// branch and section.
 	Update(ctx context.Context, branch string, section CategoryType, title string, params CategoryParams) (*Category, error)
 	// Delete removes a category identified by its title on the given branch
 	// and section.
 	Delete(ctx context.Context, branch string, section CategoryType, title string) error
+	// ListPages retrieves all pages in the category with the given title. The
+	// result is a flat list with pages up to 100 levels deep; use
+	// CategoryPage.Parent and CategoryPage.IsTopLevel to rebuild the
+	// hierarchy. The endpoint is not paginated and is only available to
+	// ReadMe Refactored projects.
+	ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error)
 }
 
 // CategoryClient implements CategoryService.
@@ -45,14 +63,6 @@ type CategoryClient struct {
 // NewCategoryClient returns a new CategoryClient bound to the provided root client.
 func NewCategoryClient(c *Client) *CategoryClient {
 	return &CategoryClient{client: c}
-}
-
-// validateBranch ensures the branch path parameter is supplied.
-func validateBranch(branch string) error {
-	if branch == "" {
-		return errors.New("branch is required")
-	}
-	return nil
 }
 
 // validateTitle ensures the category title path parameter is supplied.
@@ -69,17 +79,21 @@ func (c *CategoryClient) Create(ctx context.Context, branch string, params Categ
 	if err := validateBranch(branch); err != nil {
 		return nil, err
 	}
+	params.Section = bodySection(params.Section)
 	if err := validateParams(params); err != nil {
 		return nil, err
 	}
+	if err := validateSection(params.Section); err != nil {
+		return nil, err
+	}
 
-	var env categoryResponse
+	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch": branch,
 		}).
 		SetBody(params).
-		SetResult(&env).
+		SetResult(&out).
 		SetError(&APIError{}).
 		Post("/branches/{branch}/categories")
 	if err != nil {
@@ -88,12 +102,7 @@ func (c *CategoryClient) Create(ctx context.Context, branch string, params Categ
 	if resp.IsError() {
 		return nil, apiErrorFromResponse(resp)
 	}
-
-	var cat Category
-	if err := json.Unmarshal(env.Data, &cat); err != nil {
-		return nil, err
-	}
-	return &cat, nil
+	return &out.Data, nil
 }
 
 // List retrieves all categories on the given branch for the given section.
@@ -105,15 +114,14 @@ func (c *CategoryClient) List(ctx context.Context, branch string, section Catego
 	if err := validateSection(section); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
 
-	var env categoryResponse
+	var out categoryListResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 		}).
-		SetResult(&env).
+		SetResult(&out).
 		SetError(&APIError{}).
 		Get("/branches/{branch}/categories/{section}")
 	if err != nil {
@@ -122,12 +130,7 @@ func (c *CategoryClient) List(ctx context.Context, branch string, section Catego
 	if resp.IsError() {
 		return nil, apiErrorFromResponse(resp)
 	}
-
-	var list []Category
-	if err := json.Unmarshal(env.Data, &list); err != nil {
-		return nil, err
-	}
-	return list, nil
+	return out.Data, nil
 }
 
 // GetByTitle retrieves a single category by its title, which is a unique
@@ -143,16 +146,15 @@ func (c *CategoryClient) GetByTitle(ctx context.Context, branch string, section 
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
 
-	var env categoryResponse
+	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
-		SetResult(&env).
+		SetResult(&out).
 		SetError(&APIError{}).
 		Get("/branches/{branch}/categories/{section}/{title}")
 	if err != nil {
@@ -161,12 +163,7 @@ func (c *CategoryClient) GetByTitle(ctx context.Context, branch string, section 
 	if resp.IsError() {
 		return nil, apiErrorFromResponse(resp)
 	}
-
-	var cat Category
-	if err := json.Unmarshal(env.Data, &cat); err != nil {
-		return nil, err
-	}
-	return &cat, nil
+	return &out.Data, nil
 }
 
 // Update updates an existing category identified by its title.
@@ -181,17 +178,16 @@ func (c *CategoryClient) Update(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
 
-	var env categoryResponse
+	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetBody(params).
-		SetResult(&env).
+		SetResult(&out).
 		SetError(&APIError{}).
 		Patch("/branches/{branch}/categories/{section}/{title}")
 	if err != nil {
@@ -200,12 +196,7 @@ func (c *CategoryClient) Update(ctx context.Context, branch string, section Cate
 	if resp.IsError() {
 		return nil, apiErrorFromResponse(resp)
 	}
-
-	var cat Category
-	if err := json.Unmarshal(env.Data, &cat); err != nil {
-		return nil, err
-	}
-	return &cat, nil
+	return &out.Data, nil
 }
 
 // Delete removes a category identified by its title.
@@ -220,12 +211,11 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return err
 	}
-	sec := canonSection(section)
 
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
 			"branch":  branch,
-			"section": sec,
+			"section": pathSection(section),
 			"title":   title,
 		}).
 		SetError(&APIError{}).
@@ -237,4 +227,36 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 		return apiErrorFromResponse(resp)
 	}
 	return nil
+}
+
+// ListPages retrieves all pages in the category with the given title.
+// ReadMe API v2: GET /branches/{branch}/categories/{section}/{title}/pages
+func (c *CategoryClient) ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error) {
+	if err := validateBranch(branch); err != nil {
+		return nil, err
+	}
+	if err := validateSection(section); err != nil {
+		return nil, err
+	}
+	if err := validateTitle(title); err != nil {
+		return nil, err
+	}
+
+	var out categoryPageListResponse
+	resp, err := c.client.NewRequest(ctx).
+		SetPathParams(map[string]string{
+			"branch":  branch,
+			"section": pathSection(section),
+			"title":   title,
+		}).
+		SetResult(&out).
+		SetError(&APIError{}).
+		Get("/branches/{branch}/categories/{section}/{title}/pages")
+	if err != nil {
+		return nil, err
+	}
+	if resp.IsError() {
+		return nil, apiErrorFromResponse(resp)
+	}
+	return out.Data, nil
 }

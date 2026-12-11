@@ -4,10 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
 )
+
+// sectionPattern is ReadMe's format for section names, taken from the
+// OpenAPI definition of the category endpoints:
+// https://docs.readme.com/main/reference/getcategories
+var sectionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,29}$`)
 
 // validate is the package-wide go-playground/validator instance used to run
 // struct-tag-based validation on request DTOs and on the small path-parameter
@@ -30,6 +36,24 @@ var validate = func() *validator.Validate {
 	return v
 }()
 
+// validateBranch ensures the branch path parameter is supplied.
+func validateBranch(branch string) error {
+	if branch == "" {
+		return errors.New("branch is required")
+	}
+	return nil
+}
+
+// validateSection checks a section name against sectionPattern. The check
+// runs on the canonical form (see canonSection), so case and surrounding
+// whitespace do not matter.
+func validateSection(s CategoryType) error {
+	if !sectionPattern.MatchString(canonSection(s)) {
+		return errors.New(`section must be 1 to 30 letters, digits, "-" or "_", starting with a letter or digit`)
+	}
+	return nil
+}
+
 // validateParams runs struct validation on a single value and returns the
 // first violation encountered, formatted as a concise message.
 func validateParams(v any) error {
@@ -45,7 +69,7 @@ func validateParams(v any) error {
 // formatValidationError converts the first validator.FieldError into a
 // concise message of the form "<json field path> is required" (or, for
 // non-required tags, a tag-specific message such as
-// "<json field path> must be one of [guides reference]").
+// "<json field path> must be one of [a b]").
 //
 // We deliberately surface only the first error to keep messages short and
 // stable for callers that match on substrings.

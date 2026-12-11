@@ -1,7 +1,7 @@
 # go-readmeio
 
 A Go client for the ReadMe API v2 that provides typed DTOs and convenient services for common Docs operations:
-- Categories (create, list, get-by-title, update, delete)
+- Categories (create, list, get-by-title, update, delete, list pages)
 - Guides (create, get, update, delete)
 - References (create, get, update, delete)
 - API Definitions (create, get, update, delete, validate)
@@ -87,7 +87,7 @@ Authentication: pass your ReadMe API key to readme.New. The client sends Authori
 
 ## Services
 
-- Categories: Create, List (by section), GetByTitle, Update, Delete
+- Categories: Create, List (by section), GetByTitle, Update, Delete, ListPages
 - Guides: Create, Get, Update, Delete
 - References: Create, Get, Update, Delete
 - APIDefinitions: Create, Get, Update, Delete, Validate
