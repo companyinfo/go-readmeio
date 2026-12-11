@@ -10,11 +10,9 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// sectionPattern is the format ReadMe accepts for a section name: "guides",
-// "reference", or a guide section that the project declares. It is the
-// `section` pattern from ReadMe's OpenAPI definition of the category
-// endpoints, for example
-// https://docs.readme.com/main/reference/getcategories.
+// sectionPattern is ReadMe's format for section names, taken from the
+// OpenAPI definition of the category endpoints:
+// https://docs.readme.com/main/reference/getcategories
 var sectionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,29}$`)
 
 // validate is the package-wide go-playground/validator instance used to run
@@ -38,8 +36,7 @@ var validate = func() *validator.Validate {
 	return v
 }()
 
-// validateBranch ensures the branch path parameter is supplied. All services
-// scope their endpoints to a branch.
+// validateBranch ensures the branch path parameter is supplied.
 func validateBranch(branch string) error {
 	if branch == "" {
 		return errors.New("branch is required")
@@ -57,9 +54,9 @@ func validateSection(s CategoryType) error {
 	return nil
 }
 
-// validateCreateSection checks the section of a Create request body. The
-// body uses "guide" where category paths use "guides", so it rejects
-// "guides" with a hint instead of letting ReadMe reject the request.
+// validateCreateSection checks the section of a Create body. The body uses
+// "guide" where paths use "guides", so it rejects "guides" with a clear
+// error.
 func validateCreateSection(s CategoryType) error {
 	if canonSection(s) == string(CategoryTypeGuides) {
 		return errors.New(`section must be "guide" in a Create request, not "guides"`)

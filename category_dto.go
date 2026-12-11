@@ -33,8 +33,8 @@ type Category struct {
 	// Title is the display title of the category and also serves as its unique
 	// resource identifier within a (branch, section) pair in API v2.
 	Title string `json:"title"`
-	// Section is "guide", "reference", or a guide section that the project
-	// declares. Note that ReadMe returns "guide" here, not "guides".
+	// Section is "guide", "reference", or a declared guide section. ReadMe
+	// returns "guide" here, not "guides".
 	Section CategoryType `json:"section,omitempty"`
 	// Links contain the `project` URI for the category.
 	Links CategoryLinks `json:"links"`
@@ -42,21 +42,19 @@ type Category struct {
 	URI string `json:"uri"`
 }
 
-// CategoryPage models a page in a category, as returned by the category pages
-// endpoint. It is a summary. To get the content and other details of a page
-// in the "guides" section, fetch it by Slug with GuideService.Get. For a page
-// in the "reference" section, use ReferenceService.Get.
+// CategoryPage is a page in a category, as returned by
+// CategoryService.ListPages. It holds summary fields only.
 //
 // See: https://docs.readme.com/main/reference/getcategorypages
 type CategoryPage struct {
-	// Slug is the URL slug of the page.
-	Slug string `json:"slug"`
-	// Title is the title of the page.
+	// Slug identifies the page. Pass it to GuideService.Get for the "guides"
+	// section or ReferenceService.Get for "reference".
+	Slug  string `json:"slug"`
 	Title string `json:"title"`
 	// Category is a URI to the category of the page.
 	Category ResourceRef `json:"category"`
-	// Parent is a URI to the parent page. ReadMe always sends it, with an
-	// empty URI for a top-level page. Use IsTopLevel to check for that.
+	// Parent refers to the parent page. Its URI is empty for a top-level
+	// page; see IsTopLevel.
 	Parent ResourceRef `json:"parent"`
 	// URI is a URI to the page resource.
 	URI string `json:"uri"`
@@ -79,30 +77,26 @@ type CategoryLinks struct {
 // CategoryCreateParams contains the fields used when creating a category
 // via the ReadMe API v2.
 //
-// Note: in v2 the version/branch is supplied as a path parameter and is no
-// longer part of the request body. Title and Section are required.
+// The branch is a path parameter, not part of the body. Title and Section
+// are required.
 type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
-	// Section is "guide", "reference", or a guide section that the project
-	// declares. Create sends it in canonical form (see canonSection), the
-	// same as the section in category paths.
+	// Section is "guide", "reference", or a declared guide section. Create
+	// lowercases and trims it before sending.
 	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 
-// CategoryParams contains the fields that Update sends in the request body.
-// Update does not validate them.
-//
-// Title is always sent. Section and Branch are sent only when set, but
-// ReadMe's update endpoint documents only `title` and `position` in the body.
+// CategoryParams holds the request body for Update. Update does not validate
+// it. ReadMe documents only `title` and `position` for this body.
 //
 // See: https://docs.readme.com/main/reference/updatecategory
 type CategoryParams struct {
 	// Title is the new title of the category. It is always sent, so set it
 	// even when the title does not change.
 	Title string `json:"title"`
-	// Section is the section of the category.
+	// Section is sent only when set.
 	Section CategoryType `json:"section,omitempty"`
-	// Branch is the branch of the category.
+	// Branch is sent only when set.
 	Branch string `json:"branch,omitempty"`
 }

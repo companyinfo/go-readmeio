@@ -34,12 +34,9 @@ type categoryPageListResponse struct {
 //   - https://docs.readme.com/main/reference/deletecategory
 //   - https://docs.readme.com/main/reference/getcategorypages
 type CategoryService interface {
-	// Create creates a new category on the given branch. The category's section
-	// ("guide", "reference", or a declared guide section) is provided in params
-	// and sent in the request body.
+	// Create creates a category on the given branch.
 	Create(ctx context.Context, branch string, params CategoryCreateParams) (*Category, error)
-	// List retrieves all categories on the given branch for the given section
-	// ("guides", "reference", or a declared guide section).
+	// List retrieves all categories in the given section on the given branch.
 	List(ctx context.Context, branch string, section CategoryType) ([]Category, error)
 	// GetByTitle retrieves a single category by its title on the given branch
 	// and section. The title is a unique identifier within a (branch, section) pair.
@@ -51,10 +48,11 @@ type CategoryService interface {
 	// Delete removes a category identified by its title on the given branch
 	// and section.
 	Delete(ctx context.Context, branch string, section CategoryType, title string) error
-	// ListPages retrieves all pages in the category with the given title on the
-	// given branch and section. The result is a flat list that includes nested
-	// pages at every depth. Use CategoryPage.Parent and CategoryPage.IsTopLevel
-	// to rebuild the hierarchy.
+	// ListPages retrieves all pages in the category with the given title. The
+	// result is a flat list with pages up to 100 levels deep; use
+	// CategoryPage.Parent and CategoryPage.IsTopLevel to rebuild the
+	// hierarchy. The endpoint is not paginated and is only available to
+	// ReadMe Refactored projects.
 	ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error)
 }
 
@@ -236,13 +234,8 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 	return nil
 }
 
-// ListPages retrieves all pages in the category with the given title. ReadMe
-// returns a flat list with the nested pages up to 100 levels deep, which
-// includes pages deeper than the 5 levels the rendered sidebar shows. The
-// endpoint is not paginated, so one call returns all pages. It is only
-// available to projects that use ReadMe Refactored.
+// ListPages retrieves all pages in the category with the given title.
 // ReadMe API v2: GET /branches/{branch}/categories/{section}/{title}/pages
-// See: https://docs.readme.com/main/reference/getcategorypages
 func (c *CategoryClient) ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error) {
 	if err := validateBranch(branch); err != nil {
 		return nil, err

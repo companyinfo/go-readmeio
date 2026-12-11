@@ -186,8 +186,8 @@ func TestCategoryClient_ListPages(t *testing.T) {
 			c := newTestClient(t, srv)
 			pages, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeReference, "My Service")
 			require.NoError(t, err)
-			// assert.Equal tells an empty slice from nil, so the "empty
-			// category" case also checks that the result is not nil.
+			// assert.Equal treats an empty slice and nil as different, so the
+			// "empty category" case also checks for a non-nil result.
 			assert.Equal(t, tc.want, pages)
 		})
 	}
