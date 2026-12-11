@@ -69,7 +69,7 @@ func validateParams(v any) error {
 // formatValidationError converts the first validator.FieldError into a
 // concise message of the form "<json field path> is required" (or, for
 // non-required tags, a tag-specific message such as
-// "<json field path> must be one of [guides reference]").
+// "<json field path> must be one of [a b]").
 //
 // We deliberately surface only the first error to keep messages short and
 // stable for callers that match on substrings.
