@@ -81,7 +81,11 @@ func (c *CategoryClient) Create(ctx context.Context, branch string, params Categ
 	if err := validateBranch(branch); err != nil {
 		return nil, err
 	}
+	params.Section = CategoryType(canonSection(params.Section))
 	if err := validateParams(params); err != nil {
+		return nil, err
+	}
+	if err := validateCreateSection(params.Section); err != nil {
 		return nil, err
 	}
 

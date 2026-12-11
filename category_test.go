@@ -16,12 +16,14 @@ import (
 
 func TestCategoryClient_Create(t *testing.T) {
 	cases := []struct {
-		name    string
-		section CategoryType
+		name        string
+		section     CategoryType
+		wantSection CategoryType
 	}{
-		{"guide", CategoryTypeGuide},
-		{"reference", CategoryTypeReference},
-		{"custom section", "api-docs"},
+		{"guide", CategoryTypeGuide, "guide"},
+		{"reference", CategoryTypeReference, "reference"},
+		{"custom section", "api-docs", "api-docs"},
+		{"canonical form", " API-Docs ", "api-docs"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -34,7 +36,7 @@ func TestCategoryClient_Create(t *testing.T) {
 				var got CategoryCreateParams
 				assert.NoError(t, json.Unmarshal(body, &got))
 				assert.Equal(t, "Intro", got.Title)
-				assert.Equal(t, tc.section, got.Section)
+				assert.Equal(t, tc.wantSection, got.Section)
 
 				_, _ = w.Write([]byte(`{"data":{"title":"Intro","uri":"/branches/v1/categories/guides/Intro"}}`))
 			}))
@@ -257,21 +259,21 @@ func TestCategoryClient_Validation(t *testing.T) {
 		want string
 	}{
 		{"create empty branch", func() error {
-			_, e := c.Categories.Create(context.Background(), "", CategoryCreateParams{Title: "t", Section: CategoryTypeGuides})
+			_, e := c.Categories.Create(context.Background(), "", CategoryCreateParams{Title: "t", Section: CategoryTypeGuide})
 			return e
 		}, "branch"},
 		{"create empty title", func() error {
-			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Section: CategoryTypeGuides})
+			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Section: CategoryTypeGuide})
 			return e
 		}, "title"},
 		{"create bad section", func() error {
 			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "bad section"})
 			return e
 		}, "section"},
-		{"create uppercase section", func() error {
-			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "Guide"})
+		{"create guides section", func() error {
+			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: CategoryTypeGuides})
 			return e
-		}, "section"},
+		}, `"guide"`},
 		{"get bad section", func() error {
 			_, e := c.Categories.List(context.Background(), "v1", "bad section")
 			return e

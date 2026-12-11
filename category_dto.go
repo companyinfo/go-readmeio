@@ -80,16 +80,14 @@ type CategoryLinks struct {
 // via the ReadMe API v2.
 //
 // Note: in v2 the version/branch is supplied as a path parameter and is no
-// longer part of the request body. Validation tags (consumed by
-// go-playground/validator) describe the requirements for the **Create**
-// endpoint: `title` is required and `section` must be "guide", "reference",
-// or a guide section that the project declares.
+// longer part of the request body. Title and Section are required.
 type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
 	// Section is "guide", "reference", or a guide section that the project
-	// declares. It is sent as given, so it must already be lowercase.
-	Section CategoryType `json:"section,omitempty" validate:"required,section"`
+	// declares. Create sends it in canonical form (see canonSection), the
+	// same as the section in category paths.
+	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 
 // CategoryParams contains the fields for all the category endpoints except Create. For some reason the Create endpoint has some minor differences
