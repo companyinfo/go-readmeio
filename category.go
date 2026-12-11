@@ -20,7 +20,7 @@ type categoryPageListResponse struct {
 	Data []CategoryPage `json:"data"`
 }
 
-// CategoryService defines Category CRUD operations against the ReadMe API v2.
+// CategoryService defines operations on categories in the ReadMe API v2.
 //
 // All endpoints are scoped to a branch (a.k.a. version) supplied via the
 // `branch` path parameter, and to a `section`: "guides", "reference", or a

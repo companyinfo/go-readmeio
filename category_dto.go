@@ -48,7 +48,7 @@ const (
 
 // Category models a category returned by the ReadMe API v2.
 //
-// See: https://docs.readme.com/main/reference/getcategories-1
+// See: https://docs.readme.com/main/reference/getcategory
 type Category struct {
 	// Title is the display title of the category and also serves as its unique
 	// resource identifier within a (branch, section) pair in API v2.
@@ -63,9 +63,9 @@ type Category struct {
 }
 
 // CategoryPage models a page in a category, as returned by the category pages
-// endpoint. It is a summary. To get the content and other details of a page,
-// fetch it by Slug with GuideService.Get (guide sections) or
-// ReferenceService.Get (the reference section).
+// endpoint. It is a summary. To get the content and other details of a page
+// in the "guides" section, fetch it by Slug with GuideService.Get. For a page
+// in the "reference" section, use ReferenceService.Get.
 //
 // See: https://docs.readme.com/main/reference/getcategorypages
 type CategoryPage struct {
