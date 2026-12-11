@@ -2,27 +2,47 @@ package readme
 
 import "strings"
 
-// canonSection returns the canonical lowercase form of a CategoryType,
-// trimmed of surrounding whitespace. It produces the exact spelling
-// expected by the ReadMe API in the URL.
+// canonSection returns s in lowercase, without surrounding whitespace.
 func canonSection(s CategoryType) string {
 	return strings.ToLower(strings.TrimSpace(string(s)))
 }
 
+// pathSection returns the section as category paths expect it. Paths use
+// "guides", so it turns "guide" into "guides".
+func pathSection(s CategoryType) string {
+	sec := canonSection(s)
+	if sec == string(CategoryTypeGuide) {
+		return string(CategoryTypeGuides)
+	}
+	return sec
+}
+
+// bodySection returns the section as the Create body expects it. The body
+// uses "guide", so it turns "guides" into "guide".
+func bodySection(s CategoryType) CategoryType {
+	sec := CategoryType(canonSection(s))
+	if sec == CategoryTypeGuides {
+		return CategoryTypeGuide
+	}
+	return sec
+}
+
 // CategoryType identifies the section a category belongs to in ReadMe API v2.
 //
-// In v2 the section is supplied as a path parameter (or in the request body
-// when creating a category). Path parameters accept "guides", "reference", or
-// a guide section that the project declares. The Create request body uses
-// "guide" instead of "guides".
+// A section is "guides", "reference", or a guide section that the project
+// declares. ReadMe names the Guides section "guides" in paths but "guide" in
+// the Create body and in Category.Section. The client converts between the
+// two, so CategoryTypeGuides and CategoryTypeGuide work in every method.
 type CategoryType string
 
 const (
 	// CategoryTypeReference represents the API Reference section.
 	CategoryTypeReference CategoryType = "reference"
-	// CategoryTypeGuides represents the Guides (knowledge base) section.
+	// CategoryTypeGuides represents the Guides (knowledge base) section, as
+	// named in paths.
 	CategoryTypeGuides CategoryType = "guides"
-	// CategoryTypeGuide is used for the Create Category endpoint
+	// CategoryTypeGuide represents the Guides section, as named in the Create
+	// body and in Category.Section.
 	CategoryTypeGuide CategoryType = "guide"
 )
 
@@ -33,8 +53,8 @@ type Category struct {
 	// Title is the display title of the category and also serves as its unique
 	// resource identifier within a (branch, section) pair in API v2.
 	Title string `json:"title"`
-	// Section is "guide", "reference", or a declared guide section. ReadMe
-	// returns "guide" here, not "guides".
+	// Section is "guide", "reference", or a declared guide section. It can
+	// be passed back to any CategoryService method.
 	Section CategoryType `json:"section,omitempty"`
 	// Links contain the `project` URI for the category.
 	Links CategoryLinks `json:"links"`
@@ -83,7 +103,7 @@ type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
 	// Section is "guide", "reference", or a declared guide section. Create
-	// lowercases and trims it before sending.
+	// lowercases and trims it, and sends "guides" as "guide".
 	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 

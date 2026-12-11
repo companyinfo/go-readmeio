@@ -80,11 +80,11 @@ func (c *CategoryClient) Create(ctx context.Context, branch string, params Categ
 	if err := validateBranch(branch); err != nil {
 		return nil, err
 	}
-	params.Section = CategoryType(canonSection(params.Section))
+	params.Section = bodySection(params.Section)
 	if err := validateParams(params); err != nil {
 		return nil, err
 	}
-	if err := validateCreateSection(params.Section); err != nil {
+	if err := validateSection(params.Section); err != nil {
 		return nil, err
 	}
 
@@ -115,7 +115,7 @@ func (c *CategoryClient) List(ctx context.Context, branch string, section Catego
 	if err := validateSection(section); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
+	sec := pathSection(section)
 
 	var out categoryListResponse
 	resp, err := c.client.NewRequest(ctx).
@@ -148,7 +148,7 @@ func (c *CategoryClient) GetByTitle(ctx context.Context, branch string, section 
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
+	sec := pathSection(section)
 
 	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
@@ -181,7 +181,7 @@ func (c *CategoryClient) Update(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
+	sec := pathSection(section)
 
 	var out categoryResponse
 	resp, err := c.client.NewRequest(ctx).
@@ -215,7 +215,7 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 	if err := validateTitle(title); err != nil {
 		return err
 	}
-	sec := canonSection(section)
+	sec := pathSection(section)
 
 	resp, err := c.client.NewRequest(ctx).
 		SetPathParams(map[string]string{
@@ -246,7 +246,7 @@ func (c *CategoryClient) ListPages(ctx context.Context, branch string, section C
 	if err := validateTitle(title); err != nil {
 		return nil, err
 	}
-	sec := canonSection(section)
+	sec := pathSection(section)
 
 	var out categoryPageListResponse
 	resp, err := c.client.NewRequest(ctx).

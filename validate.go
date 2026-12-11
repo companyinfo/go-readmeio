@@ -54,16 +54,6 @@ func validateSection(s CategoryType) error {
 	return nil
 }
 
-// validateCreateSection checks the section of a Create body. The body uses
-// "guide" where paths use "guides", so it rejects "guides" with a clear
-// error.
-func validateCreateSection(s CategoryType) error {
-	if canonSection(s) == string(CategoryTypeGuides) {
-		return errors.New(`section must be "guide" in a Create request, not "guides"`)
-	}
-	return validateSection(s)
-}
-
 // validateParams runs struct validation on a single value and returns the
 // first violation encountered, formatted as a concise message.
 func validateParams(v any) error {

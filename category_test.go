@@ -24,6 +24,7 @@ func TestCategoryClient_Create(t *testing.T) {
 		{"reference", CategoryTypeReference, "reference"},
 		{"custom section", "api-docs", "api-docs"},
 		{"canonical form", " API-Docs ", "api-docs"},
+		{"guides becomes guide", CategoryTypeGuides, "guide"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -62,6 +63,7 @@ func TestCategoryClient_List(t *testing.T) {
 		{"reference", CategoryTypeReference, "/branches/v1/categories/reference"},
 		{"custom section", "api-docs_2", "/branches/v1/categories/api-docs_2"},
 		{"canonical form", " API-Docs_2 ", "/branches/v1/categories/api-docs_2"},
+		{"guide becomes guides", CategoryTypeGuide, "/branches/v1/categories/guides"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -277,10 +279,10 @@ func TestCategoryClient_Validation(t *testing.T) {
 			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "bad section"})
 			return e
 		}, "section"},
-		{"create guides section", func() error {
-			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: CategoryTypeGuides})
+		{"create blank section", func() error {
+			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "  "})
 			return e
-		}, `"guide"`},
+		}, "section is required"},
 		{"get bad section", func() error {
 			_, e := c.Categories.List(context.Background(), "v1", "bad section")
 			return e
