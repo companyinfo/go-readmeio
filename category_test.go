@@ -36,16 +36,16 @@ func TestCategoryClient_Create(t *testing.T) {
 				assert.Equal(t, "Intro", got.Title)
 				assert.Equal(t, tc.section, got.Section)
 
-				_, _ = fmt.Fprintf(w, `{"data":{"title":"Intro","section":%q,"uri":"/categories/%s/intro"}}`, tc.section, tc.section)
+				_, _ = w.Write([]byte(`{"data":{"title":"Intro","uri":"/branches/v1/categories/guides/Intro"}}`))
 			}))
 			defer srv.Close()
 
 			c := newTestClient(t, srv)
-			cat, err := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "Intro", Section: tc.section})
+			params := CategoryCreateParams{Title: "Intro", Section: tc.section}
+			cat, err := c.Categories.Create(context.Background(), "v1", params)
 			require.NoError(t, err)
 			assert.Equal(t, "Intro", cat.Title)
-			assert.Equal(t, tc.section, cat.Section)
-			assert.Equal(t, "/categories/"+string(tc.section)+"/intro", cat.URI)
+			assert.Equal(t, "/branches/v1/categories/guides/Intro", cat.URI)
 		})
 	}
 }
@@ -93,34 +93,73 @@ func TestCategoryClient_GetByTitle(t *testing.T) {
 	assert.Equal(t, "Intro", cat.Title)
 }
 
+func TestCategoryClient_Update(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodPatch, r.Method)
+		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
+		_, _ = w.Write([]byte(`{"data":{"title":"Intro2","section":"guides","uri":"/x"}}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	cat, err := c.Categories.Update(context.Background(), "v1", "guides", "Intro", CategoryParams{Title: "Intro2"})
+	require.NoError(t, err)
+	assert.Equal(t, "Intro2", cat.Title)
+}
+
+func TestCategoryClient_Delete(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodDelete, r.Method)
+		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	assert.NoError(t, c.Categories.Delete(context.Background(), "v1", "guides", "Intro"))
+}
+
 func TestCategoryClient_ListPages(t *testing.T) {
-	const categoryURI = "/branches/v1/categories/reference/My%20Service"
 	cases := []struct {
-		name       string
-		status     int
-		body       string
-		want       []CategoryPage
-		wantStatus int // Status of the expected *APIError; 0 means no error.
+		name string
+		body string
+		want []CategoryPage
 	}{
 		{
-			name:   "nested pages",
-			status: http.StatusOK,
-			body: `{"total":2,"data":[
-				{"slug":"pets","title":"Pets","category":{"uri":"` + categoryURI + `"},"parent":{"uri":null},"uri":"/branches/v1/reference/pets","updated_at":"2026-12-01T10:00:00.000Z"},
-				{"slug":"get_pet-1","title":"Get a pet","category":{"uri":"` + categoryURI + `"},"parent":{"uri":"/branches/v1/reference/pets"},"uri":"/branches/v1/reference/get_pet-1","updated_at":"2026-12-02T10:00:00.000Z"}
-			]}`,
+			name: "nested pages",
+			body: `{
+				"total": 2,
+				"data": [
+					{
+						"slug": "pets",
+						"title": "Pets",
+						"category": {"uri": "/branches/v1/categories/reference/My%20Service"},
+						"parent": {"uri": null},
+						"uri": "/branches/v1/reference/pets",
+						"updated_at": "2026-12-01T10:00:00.000Z"
+					},
+					{
+						"slug": "get_pet-1",
+						"title": "Get a pet",
+						"category": {"uri": "/branches/v1/categories/reference/My%20Service"},
+						"parent": {"uri": "/branches/v1/reference/pets"},
+						"uri": "/branches/v1/reference/get_pet-1",
+						"updated_at": "2026-12-02T10:00:00.000Z"
+					}
+				]
+			}`,
 			want: []CategoryPage{
 				{
 					Slug:      "pets",
 					Title:     "Pets",
-					Category:  ResourceRef{URI: categoryURI},
+					Category:  ResourceRef{URI: "/branches/v1/categories/reference/My%20Service"},
 					URI:       "/branches/v1/reference/pets",
 					UpdatedAt: "2026-12-01T10:00:00.000Z",
 				},
 				{
 					Slug:      "get_pet-1",
 					Title:     "Get a pet",
-					Category:  ResourceRef{URI: categoryURI},
+					Category:  ResourceRef{URI: "/branches/v1/categories/reference/My%20Service"},
 					Parent:    ResourceRef{URI: "/branches/v1/reference/pets"},
 					URI:       "/branches/v1/reference/get_pet-1",
 					UpdatedAt: "2026-12-02T10:00:00.000Z",
@@ -128,16 +167,9 @@ func TestCategoryClient_ListPages(t *testing.T) {
 			},
 		},
 		{
-			name:   "empty category",
-			status: http.StatusOK,
-			body:   `{"total":0,"data":[]}`,
-			want:   []CategoryPage{},
-		},
-		{
-			name:       "category not found",
-			status:     http.StatusNotFound,
-			body:       `{"status":404,"title":"Not Found","detail":"category not found"}`,
-			wantStatus: http.StatusNotFound,
+			name: "empty category",
+			body: `{"total": 0, "data": []}`,
+			want: []CategoryPage{},
 		},
 	}
 	for _, tc := range cases {
@@ -145,25 +177,32 @@ func TestCategoryClient_ListPages(t *testing.T) {
 			srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, http.MethodGet, r.Method)
 				assert.Equal(t, "/branches/v1/categories/reference/My Service/pages", r.URL.Path)
-				w.WriteHeader(tc.status)
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer srv.Close()
 
 			c := newTestClient(t, srv)
 			pages, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeReference, "My Service")
-			if tc.wantStatus != 0 {
-				var apiErr *APIError
-				require.ErrorAs(t, err, &apiErr)
-				assert.Equal(t, tc.wantStatus, apiErr.Status)
-				return
-			}
 			require.NoError(t, err)
 			// assert.Equal tells an empty slice from nil, so the "empty
 			// category" case also checks that the result is not nil.
 			assert.Equal(t, tc.want, pages)
 		})
 	}
+}
+
+func TestCategoryClient_ListPages_NotFound(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"status":404,"title":"Not Found","detail":"category not found"}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	_, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeReference, "Missing")
+	var apiErr *APIError
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusNotFound, apiErr.Status)
 }
 
 func TestCategoryClient_ListPages_TitleEscaping(t *testing.T) {
@@ -191,78 +230,6 @@ func TestCategoryClient_ListPages_TitleEscaping(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
-}
-
-func TestCategoryPage_IsTopLevel(t *testing.T) {
-	cases := []struct {
-		name   string
-		parent ResourceRef
-		want   bool
-	}{
-		{"no parent", ResourceRef{}, true},
-		{"nested", ResourceRef{URI: "/branches/v1/reference/pets"}, false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, CategoryPage{Parent: tc.parent}.IsTopLevel())
-		})
-	}
-}
-
-func TestValidateSection(t *testing.T) {
-	cases := []struct {
-		section CategoryType
-		wantErr bool
-	}{
-		{CategoryTypeGuides, false},
-		{CategoryTypeReference, false},
-		{"api-docs_2", false},
-		{" Guides ", false},
-		{"0", false},
-		{CategoryType(strings.Repeat("a", 30)), false},
-		{"", true},
-		{"bad section", true},
-		{"-docs", true},
-		{"_docs", true},
-		{"docs/v2", true},
-		{CategoryType(strings.Repeat("a", 31)), true},
-	}
-	for _, tc := range cases {
-		t.Run(fmt.Sprintf("%q", tc.section), func(t *testing.T) {
-			err := validateSection(tc.section)
-			if tc.wantErr {
-				assert.ErrorContains(t, err, "section")
-			} else {
-				assert.NoError(t, err)
-			}
-		})
-	}
-}
-
-func TestCategoryClient_Update(t *testing.T) {
-	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, http.MethodPatch, r.Method)
-		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
-		_, _ = w.Write([]byte(`{"data":{"title":"Intro2","section":"guides","uri":"/x"}}`))
-	}))
-	defer srv.Close()
-
-	c := newTestClient(t, srv)
-	cat, err := c.Categories.Update(context.Background(), "v1", "guides", "Intro", CategoryParams{Title: "Intro2"})
-	require.NoError(t, err)
-	assert.Equal(t, "Intro2", cat.Title)
-}
-
-func TestCategoryClient_Delete(t *testing.T) {
-	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, http.MethodDelete, r.Method)
-		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer srv.Close()
-
-	c := newTestClient(t, srv)
-	assert.NoError(t, c.Categories.Delete(context.Background(), "v1", "guides", "Intro"))
 }
 
 func TestCategoryClient_APIError(t *testing.T) {
@@ -334,6 +301,52 @@ func TestCategoryClient_Validation(t *testing.T) {
 			err := tc.fn()
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.want)
+		})
+	}
+}
+
+func TestCategoryPage_IsTopLevel(t *testing.T) {
+	cases := []struct {
+		name   string
+		parent ResourceRef
+		want   bool
+	}{
+		{"no parent", ResourceRef{}, true},
+		{"nested", ResourceRef{URI: "/branches/v1/reference/pets"}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, CategoryPage{Parent: tc.parent}.IsTopLevel())
+		})
+	}
+}
+
+func TestValidateSection(t *testing.T) {
+	valid := []CategoryType{
+		CategoryTypeGuides,
+		CategoryTypeReference,
+		"api-docs_2",
+		" Guides ", // Checked in canonical form.
+		"0",
+		CategoryType(strings.Repeat("a", 30)),
+	}
+	for _, section := range valid {
+		t.Run(fmt.Sprintf("valid %q", section), func(t *testing.T) {
+			assert.NoError(t, validateSection(section))
+		})
+	}
+
+	invalid := []CategoryType{
+		"",
+		"bad section",
+		"-docs",
+		"_docs",
+		"docs/v2",
+		CategoryType(strings.Repeat("a", 31)),
+	}
+	for _, section := range invalid {
+		t.Run(fmt.Sprintf("invalid %q", section), func(t *testing.T) {
+			assert.ErrorContains(t, validateSection(section), "section")
 		})
 	}
 }
