@@ -63,8 +63,11 @@ type Category struct {
 }
 
 // CategoryPage models a page in a category, as returned by the category pages
-// endpoint. It is a summary: fetch the page itself (for example with
-// ReferenceService.Get) for its content, privacy and API details.
+// endpoint. It is a summary. To get the content and other details of a page,
+// fetch it by Slug with GuideService.Get (guide sections) or
+// ReferenceService.Get (the reference section).
+//
+// See: https://docs.readme.com/main/reference/getcategorypages
 type CategoryPage struct {
 	// Slug is the URL slug of the page.
 	Slug string `json:"slug"`
@@ -72,12 +75,20 @@ type CategoryPage struct {
 	Title string `json:"title"`
 	// Category is a URI to the category of the page.
 	Category ResourceRef `json:"category"`
-	// Parent is a URI to the parent page, or nil for a top-level page.
-	Parent *ResourceRef `json:"parent,omitempty"`
+	// Parent is a URI to the parent page. ReadMe always sends it, with an
+	// empty URI for a top-level page. Use IsTopLevel to check for that.
+	Parent ResourceRef `json:"parent"`
 	// URI is a URI to the page resource.
 	URI string `json:"uri"`
-	// UpdatedAt is the time the page was last updated (RFC 3339).
+	// UpdatedAt is the time the page was last updated, as an ISO 8601
+	// date-time.
 	UpdatedAt string `json:"updated_at"`
+}
+
+// IsTopLevel reports whether the page sits directly in its category, without
+// a parent page.
+func (p CategoryPage) IsTopLevel() bool {
+	return p.Parent.URI == ""
 }
 
 // CategoryLinks models the `links` block on a category.

@@ -108,15 +108,29 @@ func TestCategoryClient_ListPages(t *testing.T) {
 	require.Len(t, pages, 2)
 
 	assert.Equal(t, "pets", pages[0].Slug)
-	require.NotNil(t, pages[0].Parent)
 	assert.Empty(t, pages[0].Parent.URI)
+	assert.True(t, pages[0].IsTopLevel())
 
 	assert.Equal(t, "get_pet-1", pages[1].Slug)
 	assert.Equal(t, "Get a pet", pages[1].Title)
 	assert.Equal(t, "/branches/v1/categories/reference/My%20Service", pages[1].Category.URI)
-	require.NotNil(t, pages[1].Parent)
 	assert.Equal(t, "/branches/v1/reference/pets", pages[1].Parent.URI)
+	assert.False(t, pages[1].IsTopLevel())
 	assert.Equal(t, "/branches/v1/reference/get_pet-1", pages[1].URI)
+	assert.Equal(t, "2026-12-01T10:00:00.000Z", pages[1].UpdatedAt)
+}
+
+func TestCategoryClient_ListPages_Empty(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"total":0,"data":[]}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	pages, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeGuides, "Empty")
+	require.NoError(t, err)
+	assert.NotNil(t, pages)
+	assert.Empty(t, pages)
 }
 
 func TestCategoryClient_ListPages_NotFound(t *testing.T) {
@@ -207,6 +221,10 @@ func TestCategoryClient_Validation(t *testing.T) {
 			_, e := c.Categories.GetByTitle(context.Background(), "v1", "guides", "")
 			return e
 		}, "title"},
+		{"list-pages empty branch", func() error {
+			_, e := c.Categories.ListPages(context.Background(), "", "reference", "t")
+			return e
+		}, "branch"},
 		{"list-pages empty title", func() error {
 			_, e := c.Categories.ListPages(context.Background(), "v1", "reference", "")
 			return e
