@@ -34,6 +34,15 @@ var validate = func() *validator.Validate {
 	return v
 }()
 
+// validateBranch ensures the branch path parameter is supplied. All services
+// scope their endpoints to a branch.
+func validateBranch(branch string) error {
+	if branch == "" {
+		return errors.New("branch is required")
+	}
+	return nil
+}
+
 // validateParams runs struct validation on a single value and returns the
 // first violation encountered, formatted as a concise message.
 func validateParams(v any) error {

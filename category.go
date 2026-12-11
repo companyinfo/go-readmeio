@@ -67,14 +67,6 @@ func NewCategoryClient(c *Client) *CategoryClient {
 	return &CategoryClient{client: c}
 }
 
-// validateBranch ensures the branch path parameter is supplied.
-func validateBranch(branch string) error {
-	if branch == "" {
-		return errors.New("branch is required")
-	}
-	return nil
-}
-
 // validateTitle ensures the category title path parameter is supplied.
 func validateTitle(title string) error {
 	if title == "" {
