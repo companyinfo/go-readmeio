@@ -85,7 +85,7 @@ func TestCategoryClient_List(t *testing.T) {
 func TestCategoryClient_GetByTitle(t *testing.T) {
 	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
-		_, _ = w.Write([]byte(`{"data":{"title":"Intro","section":"guides","uri":"/x"}}`))
+		_, _ = w.Write([]byte(`{"data":{"title":"Intro","section":"guide","uri":"/x"}}`))
 	}))
 	defer srv.Close()
 
@@ -99,7 +99,7 @@ func TestCategoryClient_Update(t *testing.T) {
 	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPatch, r.Method)
 		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
-		_, _ = w.Write([]byte(`{"data":{"title":"Intro2","section":"guides","uri":"/x"}}`))
+		_, _ = w.Write([]byte(`{"data":{"title":"Intro2","section":"guide","uri":"/x"}}`))
 	}))
 	defer srv.Close()
 
