@@ -16,15 +16,17 @@ type categoryResponse struct {
 // CategoryService defines Category CRUD operations against the ReadMe API v2.
 //
 // All endpoints are scoped to a branch (a.k.a. version) supplied via the
-// `branch` path parameter, and to a `section` ("guides" or "reference").
+// `branch` path parameter, and to a `section`: "guides", "reference", or a
+// guide section that the project declares.
 //
 // See: https://docs.readme.com/main/reference/getcategories-1
 type CategoryService interface {
 	// Create creates a new category on the given branch. The category's section
-	// ("guides" or "reference") is provided in params and sent in the request body.
+	// ("guide", "reference", or a declared guide section) is provided in params
+	// and sent in the request body.
 	Create(ctx context.Context, branch string, params CategoryCreateParams) (*Category, error)
 	// List retrieves all categories on the given branch for the given section
-	// ("guides" or "reference").
+	// ("guides", "reference", or a declared guide section).
 	List(ctx context.Context, branch string, section CategoryType) ([]Category, error)
 	// GetByTitle retrieves a single category by its title on the given branch
 	// and section. The title is a unique identifier within a (branch, section) pair.

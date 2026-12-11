@@ -51,6 +51,33 @@ func TestCategoryClient_List(t *testing.T) {
 	assert.Equal(t, "B", cats[1].Title)
 }
 
+func TestCategoryClient_List_CustomSection(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/branches/v1/categories/api-docs_2", r.URL.Path)
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	_, err := c.Categories.List(context.Background(), "v1", " API-Docs_2 ")
+	require.NoError(t, err)
+}
+
+func TestCategoryClient_Create_CustomSection(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		var got CategoryCreateParams
+		require.NoError(t, json.Unmarshal(body, &got))
+		assert.Equal(t, CategoryType("api-docs"), got.Section)
+		_, _ = w.Write([]byte(`{"data":{"title":"Intro","section":"api-docs","uri":"/x"}}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	_, err := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "Intro", Section: "api-docs"})
+	require.NoError(t, err)
+}
+
 func TestCategoryClient_GetByTitle(t *testing.T) {
 	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/branches/v1/categories/guides/Intro", r.URL.Path)
@@ -165,11 +192,15 @@ func TestCategoryClient_Validation(t *testing.T) {
 			return e
 		}, "title"},
 		{"create bad section", func() error {
-			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "bogus"})
+			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "bad section"})
+			return e
+		}, "section"},
+		{"create uppercase section", func() error {
+			_, e := c.Categories.Create(context.Background(), "v1", CategoryCreateParams{Title: "t", Section: "Guide"})
 			return e
 		}, "section"},
 		{"get bad section", func() error {
-			_, e := c.Categories.List(context.Background(), "v1", "bogus")
+			_, e := c.Categories.List(context.Background(), "v1", "bad section")
 			return e
 		}, "section"},
 		{"get-by-title empty title", func() error {
@@ -181,7 +212,7 @@ func TestCategoryClient_Validation(t *testing.T) {
 			return e
 		}, "title"},
 		{"list-pages bad section", func() error {
-			_, e := c.Categories.ListPages(context.Background(), "v1", "bogus", "t")
+			_, e := c.Categories.ListPages(context.Background(), "v1", "bad section", "t")
 			return e
 		}, "section"},
 		{"delete empty title", func() error {

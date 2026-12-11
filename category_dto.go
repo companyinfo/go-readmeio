@@ -2,20 +2,24 @@ package readme
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 )
 
-// validateSection checks that a CategoryType is one of the accepted
-// values ("guides" or "reference"), comparing case-insensitively after
-// trimming surrounding whitespace. It returns an error describing the
-// allowed values when the input is empty or unknown.
+// sectionPattern is the format ReadMe accepts for a section name: "guides",
+// "reference", or a guide section that the project declares.
+var sectionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,29}$`)
+
+// validateSection checks a section path parameter. It accepts "guides",
+// "reference", or the name of a guide section that the project declares. The
+// check runs on the canonical form (see canonSection), so case and surrounding
+// whitespace do not matter. It returns an error when the input is empty or
+// does not match sectionPattern.
 func validateSection(s CategoryType) error {
-	switch canonSection(s) {
-	case "guides", "reference":
-		return nil
-	default:
-		return errors.New("section must be one of [guides reference]")
+	if !sectionPattern.MatchString(canonSection(s)) {
+		return errors.New("section must be guides, reference or a declared guide section matching " + sectionPattern.String())
 	}
+	return nil
 }
 
 // canonSection returns the canonical lowercase form of a CategoryType,
@@ -28,7 +32,9 @@ func canonSection(s CategoryType) string {
 // CategoryType identifies the section a category belongs to in ReadMe API v2.
 //
 // In v2 the section is supplied as a path parameter (or in the request body
-// when creating a category). The accepted values are "guides" and "reference".
+// when creating a category). Path parameters accept "guides", "reference", or
+// a guide section that the project declares. The Create request body uses
+// "guide" instead of "guides".
 type CategoryType string
 
 const (
@@ -47,7 +53,8 @@ type Category struct {
 	// Title is the display title of the category and also serves as its unique
 	// resource identifier within a (branch, section) pair in API v2.
 	Title string `json:"title"`
-	// Section is "guides" or "reference".
+	// Section is "guide", "reference", or a guide section that the project
+	// declares. Note that ReadMe returns "guide" here, not "guides".
 	Section CategoryType `json:"section,omitempty"`
 	// Links contain the `project` URI for the category.
 	Links CategoryLinks `json:"links"`
@@ -84,13 +91,14 @@ type CategoryLinks struct {
 // Note: in v2 the version/branch is supplied as a path parameter and is no
 // longer part of the request body. Validation tags (consumed by
 // go-playground/validator) describe the requirements for the **Create**
-// endpoint: `title` is required and `section` must be one of "guides" or
-// "reference".
+// endpoint: `title` is required and `section` must be "guide", "reference",
+// or a guide section that the project declares.
 type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
-	// Section is "guides" or "reference". Required on Create; optional on Update.
-	Section CategoryType `json:"section,omitempty" validate:"required,oneof=guide reference"`
+	// Section is "guide", "reference", or a guide section that the project
+	// declares. It is sent as given, so it must already be lowercase.
+	Section CategoryType `json:"section,omitempty" validate:"required,section"`
 }
 
 // CategoryParams contains the fields for all the category endpoints except Create. For some reason the Create endpoint has some minor differences

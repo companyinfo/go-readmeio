@@ -27,6 +27,10 @@ var validate = func() *validator.Validate {
 		}
 		return name
 	})
+	// "section" checks a raw section name against sectionPattern.
+	_ = v.RegisterValidation("section", func(fl validator.FieldLevel) bool {
+		return sectionPattern.MatchString(fl.Field().String())
+	})
 	return v
 }()
 
@@ -67,6 +71,8 @@ func formatValidationError(err error) error {
 		return fmt.Errorf("%s is required", ns)
 	case "oneof":
 		return fmt.Errorf("%s must be one of [%s]", ns, fe.Param())
+	case "section":
+		return fmt.Errorf("%s must match %s", ns, sectionPattern)
 	default:
 		if fe.Param() != "" {
 			return fmt.Errorf("%s must satisfy %s=%s", ns, fe.Tag(), fe.Param())
