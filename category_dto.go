@@ -55,6 +55,24 @@ type Category struct {
 	URI string `json:"uri"`
 }
 
+// CategoryPage models a page in a category, as returned by the category pages
+// endpoint. It is a summary: fetch the page itself (for example with
+// ReferenceService.Get) for its content, privacy and API details.
+type CategoryPage struct {
+	// Slug is the URL slug of the page.
+	Slug string `json:"slug"`
+	// Title is the title of the page.
+	Title string `json:"title"`
+	// Category is a URI to the category of the page.
+	Category ResourceRef `json:"category"`
+	// Parent is a URI to the parent page, or nil for a top-level page.
+	Parent *ResourceRef `json:"parent,omitempty"`
+	// URI is a URI to the page resource.
+	URI string `json:"uri"`
+	// UpdatedAt is the time the page was last updated (RFC 3339).
+	UpdatedAt string `json:"updated_at"`
+}
+
 // CategoryLinks models the `links` block on a category.
 type CategoryLinks struct {
 	Project string `json:"project"`

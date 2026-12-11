@@ -64,6 +64,48 @@ func TestCategoryClient_GetByTitle(t *testing.T) {
 	assert.Equal(t, "Intro", cat.Title)
 }
 
+func TestCategoryClient_ListPages(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodGet, r.Method)
+		assert.Equal(t, "/branches/v1/categories/reference/My Service/pages", r.URL.Path)
+		_, _ = w.Write([]byte(`{"total":2,"data":[
+			{"slug":"pets","title":"Pets","category":{"uri":"/branches/v1/categories/reference/My%20Service"},"parent":{"uri":null},"uri":"/branches/v1/reference/pets","updated_at":"2026-12-01T10:00:00.000Z"},
+			{"slug":"get_pet-1","title":"Get a pet","category":{"uri":"/branches/v1/categories/reference/My%20Service"},"parent":{"uri":"/branches/v1/reference/pets"},"uri":"/branches/v1/reference/get_pet-1","updated_at":"2026-12-01T10:00:00.000Z"}
+		]}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	pages, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeReference, "My Service")
+	require.NoError(t, err)
+	require.Len(t, pages, 2)
+
+	assert.Equal(t, "pets", pages[0].Slug)
+	require.NotNil(t, pages[0].Parent)
+	assert.Empty(t, pages[0].Parent.URI)
+
+	assert.Equal(t, "get_pet-1", pages[1].Slug)
+	assert.Equal(t, "Get a pet", pages[1].Title)
+	assert.Equal(t, "/branches/v1/categories/reference/My%20Service", pages[1].Category.URI)
+	require.NotNil(t, pages[1].Parent)
+	assert.Equal(t, "/branches/v1/reference/pets", pages[1].Parent.URI)
+	assert.Equal(t, "/branches/v1/reference/get_pet-1", pages[1].URI)
+}
+
+func TestCategoryClient_ListPages_NotFound(t *testing.T) {
+	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"status":404,"title":"Not Found","detail":"category not found"}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	_, err := c.Categories.ListPages(context.Background(), "v1", CategoryTypeReference, "Missing")
+	var apiErr *APIError
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusNotFound, apiErr.Status)
+}
+
 func TestCategoryClient_Update(t *testing.T) {
 	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPatch, r.Method)
@@ -134,6 +176,14 @@ func TestCategoryClient_Validation(t *testing.T) {
 			_, e := c.Categories.GetByTitle(context.Background(), "v1", "guides", "")
 			return e
 		}, "title"},
+		{"list-pages empty title", func() error {
+			_, e := c.Categories.ListPages(context.Background(), "v1", "reference", "")
+			return e
+		}, "title"},
+		{"list-pages bad section", func() error {
+			_, e := c.Categories.ListPages(context.Background(), "v1", "bogus", "t")
+			return e
+		}, "section"},
 		{"delete empty title", func() error {
 			return c.Categories.Delete(context.Background(), "v1", "guides", "")
 		}, "title"},

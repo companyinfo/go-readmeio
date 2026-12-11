@@ -35,6 +35,10 @@ type CategoryService interface {
 	// Delete removes a category identified by its title on the given branch
 	// and section.
 	Delete(ctx context.Context, branch string, section CategoryType, title string) error
+	// ListPages retrieves all pages in the category with the given title on the
+	// given branch and section. The result is a flat list that includes nested
+	// pages at every depth; use CategoryPage.Parent to rebuild the hierarchy.
+	ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error)
 }
 
 // CategoryClient implements CategoryService.
@@ -237,4 +241,44 @@ func (c *CategoryClient) Delete(ctx context.Context, branch string, section Cate
 		return apiErrorFromResponse(resp)
 	}
 	return nil
+}
+
+// ListPages retrieves all pages in the category with the given title. ReadMe
+// returns a flat list with the nested pages at every depth (up to 100 levels).
+// This endpoint is only available to projects that use ReadMe Refactored.
+// ReadMe API v2: GET /branches/{branch}/categories/{section}/{title}/pages
+func (c *CategoryClient) ListPages(ctx context.Context, branch string, section CategoryType, title string) ([]CategoryPage, error) {
+	if err := validateBranch(branch); err != nil {
+		return nil, err
+	}
+	if err := validateSection(section); err != nil {
+		return nil, err
+	}
+	if err := validateTitle(title); err != nil {
+		return nil, err
+	}
+	sec := canonSection(section)
+
+	var env categoryResponse
+	resp, err := c.client.NewRequest(ctx).
+		SetPathParams(map[string]string{
+			"branch":  branch,
+			"section": sec,
+			"title":   title,
+		}).
+		SetResult(&env).
+		SetError(&APIError{}).
+		Get("/branches/{branch}/categories/{section}/{title}/pages")
+	if err != nil {
+		return nil, err
+	}
+	if resp.IsError() {
+		return nil, apiErrorFromResponse(resp)
+	}
+
+	var pages []CategoryPage
+	if err := json.Unmarshal(env.Data, &pages); err != nil {
+		return nil, err
+	}
+	return pages, nil
 }
