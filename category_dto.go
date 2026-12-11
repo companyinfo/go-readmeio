@@ -112,9 +112,8 @@ type CategoryCreateParams struct {
 //
 // See: https://docs.readme.com/main/reference/updatecategory
 type CategoryParams struct {
-	// Title is the new title of the category. It is always sent, so set it
-	// even when the title does not change.
-	Title string `json:"title"`
+	// Title is sent only when set.
+	Title string `json:"title,omitempty"`
 	// Section is sent only when set.
 	Section CategoryType `json:"section,omitempty"`
 	// Branch is sent only when set.

@@ -111,6 +111,31 @@ func TestCategoryClient_Update(t *testing.T) {
 	assert.Equal(t, "Intro2", cat.Title)
 }
 
+func TestCategoryClient_Update_Body(t *testing.T) {
+	cases := []struct {
+		name     string
+		params   CategoryParams
+		wantBody string
+	}{
+		{"title", CategoryParams{Title: "Intro2"}, `{"title":"Intro2"}`},
+		{"empty params", CategoryParams{}, `{}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				assert.JSONEq(t, tc.wantBody, string(body))
+				_, _ = w.Write([]byte(`{"data":{"title":"Intro","section":"guide","uri":"/x"}}`))
+			}))
+			defer srv.Close()
+
+			c := newTestClient(t, srv)
+			_, err := c.Categories.Update(context.Background(), "v1", "guides", "Intro", tc.params)
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestCategoryClient_Delete(t *testing.T) {
 	srv := httptest.NewServer(jsonHandler(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodDelete, r.Method)

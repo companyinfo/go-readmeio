@@ -42,8 +42,7 @@ type CategoryService interface {
 	// and section. The title is a unique identifier within a (branch, section) pair.
 	GetByTitle(ctx context.Context, branch string, section CategoryType, title string) (*Category, error)
 	// Update updates an existing category identified by its title on the given
-	// branch and section. params.Title is always sent, so set it even when
-	// the title does not change.
+	// branch and section.
 	Update(ctx context.Context, branch string, section CategoryType, title string, params CategoryParams) (*Category, error)
 	// Delete removes a category identified by its title on the given branch
 	// and section.
