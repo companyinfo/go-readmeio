@@ -23,8 +23,7 @@ type categoryPageListResponse struct {
 // CategoryService defines operations on categories in the ReadMe API v2.
 //
 // All endpoints are scoped to a branch (a.k.a. version) supplied via the
-// `branch` path parameter, and to a `section`: "guides", "reference", or a
-// guide section that the project declares.
+// `branch` path parameter, and to a section (see CategoryType).
 //
 // See:
 //   - https://docs.readme.com/main/reference/createcategory

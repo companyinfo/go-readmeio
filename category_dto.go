@@ -7,8 +7,8 @@ func canonSection(section CategoryType) string {
 	return strings.ToLower(strings.TrimSpace(string(section)))
 }
 
-// pathSection returns the section as category paths expect it. Paths use
-// "guides", so it turns "guide" into "guides".
+// pathSection returns the section lowercased and trimmed, with "guide"
+// turned into "guides".
 func pathSection(section CategoryType) string {
 	canon := canonSection(section)
 	if canon == string(CategoryTypeGuide) {
@@ -17,8 +17,8 @@ func pathSection(section CategoryType) string {
 	return canon
 }
 
-// bodySection returns the section as the Create body expects it. The body
-// uses "guide", so it turns "guides" into "guide".
+// bodySection returns the section lowercased and trimmed, with "guides"
+// turned into "guide".
 func bodySection(section CategoryType) CategoryType {
 	canon := CategoryType(canonSection(section))
 	if canon == CategoryTypeGuides {
@@ -27,22 +27,23 @@ func bodySection(section CategoryType) CategoryType {
 	return canon
 }
 
-// CategoryType identifies the section a category belongs to in ReadMe API v2.
+// CategoryType is the section of a category: "guides", "reference", or a
+// guide section that the project declares. A section is 1 to 30 lowercase
+// letters, digits, "-" or "_", starting with a letter or digit.
 //
-// A section is "guides", "reference", or a guide section that the project
-// declares. ReadMe names the Guides section "guides" in paths but "guide" in
-// the Create body and in Category.Section. The client converts between the
-// two, so CategoryTypeGuides and CategoryTypeGuide work in every method.
+// ReadMe calls the Guides section "guides" in paths, but "guide" in the
+// Create body and in Category.Section. Every CategoryService method accepts
+// both. The client lowercases and trims the section and sends the form that
+// each path and the Create body expect.
 type CategoryType string
 
 const (
-	// CategoryTypeReference represents the API Reference section.
+	// CategoryTypeReference is the API Reference section.
 	CategoryTypeReference CategoryType = "reference"
-	// CategoryTypeGuides represents the Guides (knowledge base) section, as
-	// named in paths.
+	// CategoryTypeGuides is the Guides section, as named in paths.
 	CategoryTypeGuides CategoryType = "guides"
-	// CategoryTypeGuide represents the Guides section, as named in the Create
-	// body and in Category.Section.
+	// CategoryTypeGuide is the Guides section, as named in the Create body
+	// and in Category.Section.
 	CategoryTypeGuide CategoryType = "guide"
 )
 
@@ -102,8 +103,7 @@ type CategoryLinks struct {
 type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
-	// Section is "guide", "reference", or a declared guide section. Create
-	// lowercases and trims it, and sends "guides" as "guide".
+	// Section is the section of the category. See CategoryType.
 	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 
