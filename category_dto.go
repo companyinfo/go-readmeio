@@ -68,8 +68,8 @@ type Category struct {
 //
 // See: https://docs.readme.com/main/reference/getcategorypages
 type CategoryPage struct {
-	// Slug identifies the page. Pass it to GuideService.Get for the "guides"
-	// section or ReferenceService.Get for "reference".
+	// Slug identifies the page. Pass it to ReferenceService.Get for the
+	// "reference" section, or to GuideService.Get for any other section.
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
 	// Category is a URI to the category of the page.
@@ -107,15 +107,16 @@ type CategoryCreateParams struct {
 	Section CategoryType `json:"section,omitempty" validate:"required"`
 }
 
-// CategoryParams holds the request body for Update. Update does not validate
-// it. ReadMe documents only `title` and `position` for this body.
+// CategoryParams holds the request body for Update. Update sends it as
+// given, without validation, and sends only the fields that are set.
 //
 // See: https://docs.readme.com/main/reference/updatecategory
 type CategoryParams struct {
-	// Title is sent only when set.
+	// Title is the new title of the category.
 	Title string `json:"title,omitempty"`
-	// Section is sent only when set.
+	// Section is not part of ReadMe's documented Update body. Update does
+	// not convert it as described in CategoryType.
 	Section CategoryType `json:"section,omitempty"`
-	// Branch is sent only when set.
+	// Branch is not part of ReadMe's documented Update body.
 	Branch string `json:"branch,omitempty"`
 }
