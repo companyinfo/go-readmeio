@@ -44,6 +44,14 @@ func validateBranch(branch string) error {
 	return nil
 }
 
+// validateTitle ensures the category title path parameter is supplied.
+func validateTitle(title string) error {
+	if title == "" {
+		return errors.New("title is required")
+	}
+	return nil
+}
+
 // validateSection reports an error unless the section, lowercased and
 // trimmed, matches sectionPattern.
 func validateSection(section CategoryType) error {

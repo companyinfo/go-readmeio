@@ -1,9 +1,6 @@
 package readme
 
-import (
-	"context"
-	"errors"
-)
+import "context"
 
 // categoryResponse wraps single-item responses from the Categories API.
 type categoryResponse struct {
@@ -62,14 +59,6 @@ type CategoryClient struct {
 // NewCategoryClient returns a new CategoryClient bound to the provided root client.
 func NewCategoryClient(c *Client) *CategoryClient {
 	return &CategoryClient{client: c}
-}
-
-// validateTitle ensures the category title path parameter is supplied.
-func validateTitle(title string) error {
-	if title == "" {
-		return errors.New("title is required")
-	}
-	return nil
 }
 
 // Create creates a new category on the given branch.
