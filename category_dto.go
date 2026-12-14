@@ -104,7 +104,7 @@ type CategoryCreateParams struct {
 	// Title is the title of the category.
 	Title string `json:"title" validate:"required"`
 	// Section is the section of the category. See CategoryType.
-	Section CategoryType `json:"section,omitempty" validate:"required"`
+	Section CategoryType `json:"section" validate:"required"`
 }
 
 // CategoryParams holds the request body for Update. Update sends it as
